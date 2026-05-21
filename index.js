@@ -20,3 +20,27 @@ async function startBot() {
         
         if (connection === 'close') {
             const shouldReconnect =
+                lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+            if (shouldReconnect) {
+                console.log('Connection lost. Reconnecting...');
+                startBot();
+            } else {
+                console.log('Logged out. Please delete auth_info and restart.');
+            }
+        } else if (connection === 'open') {
+            console.log('Connected to WhatsApp!');
+        }
+    });
+
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('messages.upsert', async ({ messages }) => {
+        const msg = messages[0];
+        if (!msg.key.fromMe && msg.message) {
+            const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
+            console.log('Message received:', text);
+        }
+    });
+}
+
+startBot();
